@@ -1191,11 +1191,20 @@ function showGate(n) {
     gate = document.createElement('div');
     gate.className = 'reveal-gate';
     gate.innerHTML = `<p role="status">Try writing a translation or what must be true. Then turn the page to check it against the key.</p>
-      <button type="button" class="outline small" data-action="reveal" data-n="${n}">Show the key anyway</button>`;
+      <button type="button" class="text-button" data-action="reveal" data-n="${n}">Show the key anyway</button>`;
     host.after(gate);
   }
+  /* The note asks for an attempt, so the cursor goes where the attempt is written (2026-12-04):
+     the first empty written field (Keywords does not count, as in hasWrittenAttempt), or the first
+     written field. That field is scrolled into view last, so showing the note never pushes it off
+     the page. */
+  const fields = [...gate.previousElementSibling.querySelectorAll('textarea:not([data-field$="-keys"])')];
+  const field = fields.find(f => !f.value.trim()) || fields[0];
   gate.scrollIntoView({ block: 'nearest' });
-  gate.querySelector('button').focus({ preventScroll: true });
+  if (field) {
+    field.scrollIntoView({ block: 'nearest' });
+    field.focus({ preventScroll: true });
+  } else gate.querySelector('button').focus({ preventScroll: true });
   return true;
 }
 
@@ -1337,12 +1346,16 @@ function openContents() {
     : anchor === 'example-body-1' ? 'drill-1'
       : anchor.replace(/^breakdown-/, 'ans-');
   const current = a => a === here ? ' aria-current="location"' : '';
-  const line = (a, label, cls = '') => page(a) ? `<button type="button" class="toc-line ${cls}" data-goto="${a}" aria-label="${label}, page ${page(a)}"${current(a)}><span class="toc-name">${label}</span><span class="toc-dots" aria-hidden="true"></span><span class="toc-page">${page(a)}</span></button>` : '';
+  /* Page numbers show only on the two-page book (2026-12-04). The phone lays out one page at a time,
+     so its numbers would differ from the desktop's; there the lines are titles only. */
+  const numbered = layout.mode === 'spread';
+  const spoken = a => numbered ? `, page ${page(a)}` : '';
+  const line = (a, label, cls = '') => page(a) ? `<button type="button" class="toc-line ${cls}" data-goto="${a}" aria-label="${label}${spoken(a)}"${current(a)}><span class="toc-name">${label}</span>${numbered ? `<span class="toc-dots" aria-hidden="true"></span><span class="toc-page">${page(a)}</span>` : ''}</button>` : '';
   const answer = n => {
     const a = `ans-${n}`;
     const label = isPractice(n) ? `Answer to drill ${n}` : `Breakdown for Example ${n}`;
     const word = isPractice(n) ? 'Answer' : 'Breakdown';
-    return page(a) ? `<button type="button" class="toc-answer" data-goto="${a}" data-answer="${n}" aria-label="${label}, page ${page(a)}"${current(a)}>${word} <span class="toc-page">${page(a)}</span></button>` : '';
+    return page(a) ? `<button type="button" class="toc-answer" data-goto="${a}" data-answer="${n}" aria-label="${label}${spoken(a)}"${current(a)}>${word}${numbered ? ` <span class="toc-page">${page(a)}</span>` : ''}</button>` : '';
   };
   const drills = DRILL.items.map(item => {
     const n = item.number;

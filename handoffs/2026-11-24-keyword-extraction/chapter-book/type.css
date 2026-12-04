@@ -618,3 +618,12 @@ dialog .manual-text.phased .mstep.is-focus::before { content: none; }
 @media (min-width: 601px) {
   main .cover-board { width: min(100%, 25rem, max(14rem, calc((100svh - 10.5rem) / 1.44))); justify-self: center; }
 }
+
+/* Phone tap targets (2026-12-04). On a phone the answer choice is the main thing a student touches,
+   so its lines open up and the spaces widen: each word's tap area is a full line tall and reaches
+   halfway into the space on either side. Desktop keeps the tighter setting, and so do phones under
+   640px tall, where the looser lines would push the third writing field off the first screen. */
+@media (min-height: 640px) {
+  .book.single .stem-words { line-height: 1.75; word-spacing: 0.2em; }
+  .book.single .stem-words .word::after { inset: 0 -0.22em; }
+}
