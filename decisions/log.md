@@ -348,3 +348,8 @@ Joshua chose to keep `.env` in the Drive mirror (backup.ps1 unchanged). The 2026
 ## 2026-11-18 LSAT U sections post-section rebuild: four decisions
 - **Decision:** (1) Protected path rollout staged after the build: one or two students for about a week, then everyone, then retire the legacy standalone runner. (2) No second teacher email after blind review for now. (3) Teacher release action for never-reviewed assigned sections, as a follow-up after this build. (4) Close the pre-blind-review journal and drill-history exposure in its own reviewed plan after this ships.
 - **Why:** Joshua accepted the recommendations after the plan was approved in claudex-loop round 8. Recorded in `lsatu/plans/sections-post-section-rebuild.md`.
+
+## 2026-12-05 | Keyword Extraction workbook goes drills-first
+
+- **Decision:** The Keyword Extraction workbook moves from the page-turning chapter book to a drills-first layout. It has three places: a drills home (each drill's status and one Continue button), one screen per drill (the answer choice, three fields, and "Check my answer" opening the key in place, then Next drill), and the Keyword Manual one tap away (a side column on a laptop, a sheet from the bottom on a phone). The look, Joshua's Manual wording and the answer key stay as they are.
+- **Why:** Joshua found the book hard to get around. Navigation ran through page numbers, a phone took about 50 page turns, and a return visit jumped silently to the last page read. He compared the two side by side and chose drills-first. Prototype: `handoffs/2026-11-24-keyword-extraction/drills-first/`.
