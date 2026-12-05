@@ -50,7 +50,12 @@ dialog.sheet { width: min(100% - 1.5rem, 38rem); border-radius: 12px; padding: 1
 .sheet-lead { margin-top: 0.45rem; color: var(--muted); font: 500 0.86rem/1.4 var(--sans); }
 dialog .manual-sheet-text .manual-text { margin-top: 1.1rem; font-size: 1.06rem; }
 dialog .manual-text .mstep { transition: opacity 160ms ease, padding 160ms ease; }
-dialog .manual-text.has-focus .mstep:not(.is-focus) { opacity: 0.36; }
+/* Steps outside the one asked for step back in the muted grey, not 36% opacity, which fell below
+   readable contrast (2026-12-05). */
+dialog .manual-text.has-focus .mstep:not(.is-focus),
+dialog .manual-text.has-focus .mstep:not(.is-focus) p,
+dialog .manual-text.has-focus .mstep:not(.is-focus) b,
+dialog .manual-text.has-focus .mstep:not(.is-focus) .mnum { color: var(--muted); }
 dialog .manual-text .mstep.is-focus { box-shadow: inset 3px 0 0 var(--ink); padding-left: 0.9em; }
 .close-button, dialog .manual-source { font-family: var(--sans); }
 dialog .manual-source { margin-top: 1rem; }
@@ -430,7 +435,7 @@ dialog .manual-text.phased .mstep.is-focus::before { left: -0.6rem; top: 0; bott
 .end-page.scroll-page .end-body .actions { margin-top: 0.85em; }
 
 /* Try first, then check: the note that stands in for a turn to the key from an untouched drill. */
-.reveal-gate { margin-top: 1.2em; padding: 0.9em 1em; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper-2, #f4f4f1); }
+.reveal-gate { padding: 0.9em 1em; border: 1px solid var(--rule); border-radius: 4px; background: var(--paper-2, #f4f4f1); }
 .reveal-gate p { font: 400 0.95em/1.45 var(--serif); color: var(--ink); }
 .reveal-gate button { margin-top: 0.7em; min-height: 44px; }
 
@@ -626,4 +631,13 @@ dialog .manual-text.phased .mstep.is-focus::before { content: none; }
 @media (min-height: 640px) {
   .book.single .stem-words { line-height: 1.75; word-spacing: 0.2em; }
   .book.single .stem-words .word::after { inset: 0 -0.22em; }
+}
+
+/* Phone writing fields open at 2, 3 and 4 ruled lines (2026-12-05), so each one looks like room to
+   write rather than a single blank. Phones under 640px tall keep one line per field, so all three
+   fields still show on the first screen. */
+@media (min-height: 640px) {
+  .phone-drill-page .field-keys textarea { min-height: calc(var(--line) * 2); }
+  .phone-drill-page .field-means textarea { min-height: calc(var(--line) * 3); }
+  .phone-drill-page .field-must textarea { min-height: calc(var(--line) * 4); }
 }

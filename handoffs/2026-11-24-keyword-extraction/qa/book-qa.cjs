@@ -292,8 +292,9 @@ async function finish(browser) {
       if (!text.includes('Step 7')) { await page.locator('.book-nav [data-action="next"]').click(); await settle(); text += (await page.locator('.slot .manual-page .manual-text').allTextContents()).join(' '); }
       text = text.replace(/\s+/g, ' ');
       // Chapter I sets all seven steps and the trap on one page, like the full manual.
-      // (A 320px phone or a window 600px tall or less is the exception: there the steps fall back to two pages rather than tiny type.)
-      const onePage = w > 320 && h > 600;
+      // Page text never eases below 13px (2026-12-05), so phones and windows under 720px tall fall back
+      // to two pages rather than smaller type.
+      const onePage = w > 600 && h >= 720;
       if (onePage) assert.equal(await page.locator('.slot .manual-page.manual-cont').count(), 0, 'the manual split across two pages');
       if (onePage) assert.equal(await page.locator('.slot .manual-page .mstep').count(), 7, 'the manual page does not hold all seven steps');
       for (const line of ['Step 1: Read the answer choice over, extract any keywords that stand out to you.',
@@ -309,7 +310,7 @@ async function finish(browser) {
     await page.emulateMedia({ reducedMotion: 'reduce' });
     const seenStems = [];
     const overflow = [];
-    const smallManual = [];
+    const smallManual = [], smallType = [];
     const unevenSpread = [];
     let spreads = 0;
     let shotDrill = false, shotKey = false;
@@ -325,6 +326,7 @@ async function finish(browser) {
           const scrolls = p.matches('.writing-page, .scroll-page') && getComputedStyle(b).overflowY === 'auto';
           if (!scrolls && b.scrollHeight > b.clientHeight + 1) out.overflow.push(`p.${p.querySelector('.folio')?.textContent} body ${b.scrollHeight}>${b.clientHeight}`);
           if (p.scrollHeight > p.clientHeight + 1) out.overflow.push(`p.${p.querySelector('.folio')?.textContent} page`);
+          if (!p.classList.contains('blank-page') && parseFloat(getComputedStyle(b).fontSize) < 12.95) out.small = (out.small || []).concat(`p.${p.querySelector('.folio')?.textContent} ${getComputedStyle(b).fontSize}`);
           for (const s of p.querySelectorAll('.drill .stem .sr-only')) out.stems.push(s.textContent);
         }
         out.chapters = [...document.querySelectorAll('.slot .page')].map(p => p.className);
@@ -335,6 +337,7 @@ async function finish(browser) {
       if (res.scroll) overflow.push(`spread ${spreads}: window scrolls`);
       overflow.push(...res.overflow.map(x => `spread ${spreads}: ${x}`));
       seenStems.push(...res.stems);
+      if (res.small) smallType.push(...res.small.map(x => `spread ${spreads}: ${x}`));
       res.fits.forEach(f => { if (f.manual && f.fit < 0.8) smallManual.push(`spread ${spreads}: manual at ${f.fit}`); });
       if (res.fits.length === 2 && res.fits[0].fit !== res.fits[1].fit) unevenSpread.push(`spread ${spreads}: ${res.fits[0].fit} / ${res.fits[1].fit}`);
       if (!shotDrill && res.chapters.some(c => c.includes('drill-page')) && res.stems.length) { shotDrill = true; await page.screenshot({ path: path.join(SHOTS, `${w}-drills.png`) }); }
@@ -350,6 +353,7 @@ async function finish(browser) {
     if (overflow.length) console.log('       ' + overflow.slice(0, 12).join(' | '));
     await check(`each spread fits the window (${spreads} spreads)`, async () => assert.deepEqual(overflow, []));
     await check('the Keyword Manual is never shrunk below 80%', async () => assert.deepEqual(smallManual, []));
+    await check('page text is never set below 13px', async () => assert.deepEqual(smallType, []));
     await check('facing pages are set at the same scale', async () => assert.deepEqual(unevenSpread, []));
     await check('drills hold the 15 PDF stems, in PDF order, once each', async () => {
       // Stems display with typographer's quotes; the PDF text uses straight ones.

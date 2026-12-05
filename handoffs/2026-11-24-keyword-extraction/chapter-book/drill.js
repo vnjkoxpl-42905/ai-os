@@ -94,7 +94,20 @@ function curlyAll(value) {
   if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, curlyAll(v)]));
   return value;
 }
-ANSWER_KEY.forEach((entry, i) => { ANSWER_KEY[i] = curlyAll(entry); });
+/* The answer key points back to other stems as "example 4" and "the example listed above"; this book
+   calls them drills (Joshua approved, 2026-12-05). Only the displayed text changes; answer-key.js keeps
+   the original wording. */
+function drillRefs(s) {
+  return s.replace(/\b(similar to|identical to|Same as) example (\d+)\b/g, '$1 Drill $2')
+    .replace('the example listed above', 'the gold-medal example in Drill 8');
+}
+function drillRefsAll(value) {
+  if (typeof value === 'string') return drillRefs(value);
+  if (Array.isArray(value)) return value.map(drillRefsAll);
+  if (value && typeof value === 'object') return Object.fromEntries(Object.entries(value).map(([k, v]) => [k, drillRefsAll(v)]));
+  return value;
+}
+ANSWER_KEY.forEach((entry, i) => { ANSWER_KEY[i] = curlyAll(drillRefsAll(entry)); });
 DRILL.items.forEach(item => { item.prompt = curly(item.prompt); item.keywords = item.keywords.map(curly); });
 
 /* ---------- Content ---------- */
@@ -280,7 +293,7 @@ function manualPages(m) {
   const a = fitPage(pageA, m, 0.84);
   const b = fitPage(pageB, m, 0.84);
   if (!a.overflow && !b.overflow) return [a, b];
-  const scroll = p => ({ ...p, cls: `${p.cls} scroll-page`, fit: 0.9 });
+  const scroll = p => ({ ...p, cls: `${p.cls} scroll-page`, fit: leastFit(m, 0.9) });
   return [scroll(pageA), scroll(pageB)];
 }
 
@@ -542,7 +555,7 @@ function measurer(g) {
   const body = host.querySelector('.page-body');
   const foot = host.querySelector('.page-foot');
   return {
-    page, body,
+    page, body, fs: g.fs,
     // The footer is measured with what the live page puts in it (the manual's link is 44px tall).
     setClass(cls, footHtml = '') { page.className = `page right ${cls}`; foot.innerHTML = `${footHtml}<span class="folio">000</span>`; },
     // A few pixels of slack, so a page filled to the last pixel still fits after fonts settle.
@@ -597,7 +610,13 @@ function paginate(blocks, m, cls, chapter, section) {
   return pages.map(p => ({ ...p, body: p.blocks.map(blockHtml).join('') }));
 }
 
+/* Page text never eases below 13px (2026-12-05). On a short screen the floors alone took body text
+   to about 10px and small labels under 9px; a page that cannot fit at 13px scrolls instead. */
+const MIN_TYPE = 13;
+const leastFit = (m, floor) => Math.min(1, Math.max(floor, Math.ceil((MIN_TYPE / m.fs) * 100) / 100));
+
 function fitPage(p, m, floor = 0.72) {
+  floor = leastFit(m, floor);
   m.setClass(p.cls, p.foot);
   m.page.style.setProperty('--fit', 1);
   m.body.innerHTML = placeholder(p.body);
@@ -648,13 +667,14 @@ function buildFor(g) {
         : [fitPage(exampleTitlePage(item), m), exampleBodyPage(item, true)];
     }
     return g.mode === 'spread'
-      ? [fitPage(questionPage(item), m, 0.9), sheetPage(item)]
+      ? [scrollIfOverflow(fitPage(questionPage(item), m, 0.9)), sheetPage(item)]
       : [drillPage(item)];
   });
   // Each answer page eases its type (to 84% on a spread) before anything moves to another page. A
   // breakdown too long even then flows on, paragraph by paragraph. A single page scrolls instead.
   const answerPages = (item, i, whole) => paginate(answerBlocks(item, i, 'spread', whole), m, 'key-page', 'drills', 'Answer')
-    .map(page => { const f = fitPage({ ...page, fit: true }, m, 0.84); return f.fit < 1 ? f : page; });
+    // The overflow flag is kept even when the type cannot ease (MIN_TYPE), so the page still flows on or scrolls.
+    .map(page => { const f = fitPage({ ...page, fit: true }, m, 0.84); return f.fit < 1 ? f : { ...page, overflow: f.overflow }; });
   const answers = DRILL.items.map((item, i) => {
     const practice = isPractice(item.number);
     let pages = g.mode === 'single' ? phoneAnswerPages(item, i) : answerPages(item, i, true);
@@ -1192,13 +1212,15 @@ function showGate(n) {
     gate.className = 'reveal-gate';
     gate.innerHTML = `<p role="status">Try writing a translation or what must be true. Then turn the page to check it against the key.</p>
       <button type="button" class="text-button" data-action="reveal" data-n="${n}">Show the key anyway</button>`;
-    host.after(gate);
+    // Above the fields, not below them (2026-12-05): below the 14-row fields, "Show the key anyway"
+    // fell under the bottom of a 1280×800 page.
+    host.before(gate);
   }
   /* The note asks for an attempt, so the cursor goes where the attempt is written (2026-12-04):
      the first empty written field (Keywords does not count, as in hasWrittenAttempt), or the first
      written field. That field is scrolled into view last, so showing the note never pushes it off
      the page. */
-  const fields = [...gate.previousElementSibling.querySelectorAll('textarea:not([data-field$="-keys"])')];
+  const fields = [...gate.nextElementSibling.querySelectorAll('textarea:not([data-field$="-keys"])')];
   const field = fields.find(f => !f.value.trim()) || fields[0];
   gate.scrollIntoView({ block: 'nearest' });
   if (field) {
