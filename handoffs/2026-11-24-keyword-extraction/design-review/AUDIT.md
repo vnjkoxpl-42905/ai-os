@@ -140,3 +140,13 @@ Joshua, looking at the writing page: the fields were too short to write in (the 
 - **No "Check your answer" button on drill pages.** The answer is reached with Next page. The answer page keeps "Back to the drill". The tour is four stops; its last stop now says each answer is on the page after its drill.
 - **QA:** tour count 4; the answer-link check now asserts no button on drill pages and opens the answer with Next page.
 - **Result:** full `qa/book-qa.cjs` ALL PASS, 331 checks at 10 sizes plus reduced motion, 2026-11-29. Not yet reviewed by Joshua.
+
+## Drills first replaces the chapter book (2026-12-05)
+
+Joshua found the chapter book hard to get around: navigation ran through page numbers, a phone took about 50 page turns, and a return visit jumped silently to the last page read. He compared it side by side with a drills-first prototype and chose drills-first (`decisions/log.md`, 2026-12-05).
+
+- **The workbook is `drills-first/`.** Three places: a drills home (each drill's answer choice and status, one Continue button), one screen per drill ("Check my answer" opens the key in place under the student's writing, then Next drill), and the Keyword Manual one tap away (a side column from 1100px wide, a sheet from the bottom below that, with the drill's answer choice at its top).
+- **Wording unchanged.** The Manual is the book's verbatim text. `answer-key.js` and `drill-data.js` moved into `drills-first/`; `build-answer-key.cjs` there rebuilds a byte-identical `answer-key.js`. "example N" still shows as "Drill N" on screen only.
+- **Saved work carried over.** On the first open, work saved in the chapter book (answers, underlines, own keyword lists) is read the way the book's `load()` read it and copied in. The book's records are never changed. Imported drills show as in progress.
+- **The book is kept** in `chapter-book-v3-2026-12-05/`. `chapter-book/index.html` now forwards old links to `drills-first/`.
+- **QA:** `qa/drills-qa.cjs`, ALL PASS, 51 checks at 7 sizes (wording, the drill flow, the import, the Manual, sizes, old links), 2026-12-05. `qa/book-qa.cjs` now points at the kept book; its regressions pass.

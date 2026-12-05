@@ -1,7 +1,7 @@
 /* Keyword Extraction, drills first (prototype, 2026-12-05).
    Three places: the drills home, one screen per drill, and the Keyword Manual one tap away.
    No page numbers and no page turns: a drill is checked in place, under the student's own writing.
-   The answer key (answer-key.js) and drill data (drill-data.js) are shared with the chapter book;
+   The answer key (answer-key.js) and drill data (drill-data.js) were carried over from the chapter book (kept in chapter-book-v3-2026-12-05);
    only their display changes here, never their wording. */
 
 'use strict';
@@ -11,8 +11,43 @@
 // Its own record, so this prototype never mixes with work saved in the chapter book.
 const STORE = 'keyword-drills-first-v1';
 const blank = () => ({ fields: {}, marks: {}, keysOwn: {}, checked: {}, last: 0 });
+
+/* Work saved in the chapter book (2026-12-05). On the first open, before this workbook has a record of
+   its own, the book's answers, underlines and own keyword lists are copied in, read the way the book's
+   load() reads them: its old snapshot first, then each newer per-drill record on top. The book's
+   records are only read, never changed or removed. Drills a student never checked start "In progress". */
+const BOOK = 'keyword-book-v2';
+function readJson(key) { try { return JSON.parse(localStorage.getItem(key)); } catch { return null; } }
+function fromBook() {
+  const legacy = readJson(BOOK) || {};
+  const work = { ...blank(), fields: { ...(legacy.fields || {}) }, marks: { ...(legacy.marks || {}) }, keysOwn: { ...(legacy.keysOwn || {}) } };
+  const put = (map, id, value) => { if (value) map[id] = value; else delete map[id]; };
+  const touched = new Set();
+  for (let i = 0; i < localStorage.length; i += 1) {
+    const key = localStorage.key(i);
+    if (!key?.startsWith(`${BOOK}:`)) continue;
+    const [kind, id] = key.slice(BOOK.length + 1).split(':');
+    const value = readJson(key);
+    if (kind === 'field') put(work.fields, id, value);
+    else if (kind === 'mark') { put(work.marks, id, value); touched.add(id.split('-')[0]); }
+    else if (kind === 'keywords') { put(work.fields, `${id}-keys`, value?.text); put(work.keysOwn, id, value?.own); touched.add(id); }
+  }
+  const held = Object.values(work.fields).some(v => String(v).trim()) || Object.values(work.marks).some(Boolean);
+  return held ? { work, touched } : null;
+}
 let state = (() => {
-  try { return { ...blank(), ...JSON.parse(localStorage.getItem(STORE)) }; } catch { return blank(); }
+  try {
+    const own = localStorage.getItem(STORE);
+    if (own) return { ...blank(), ...JSON.parse(own) };
+    const book = fromBook();
+    if (book) {
+      // Keyword lists the book filled from underlining are rebuilt from the same underlines below.
+      book.work.imported = new Date().toISOString().slice(0, 10);
+      book.work.rebuildKeys = [...book.touched];
+      return book.work;
+    }
+  } catch { /* Start empty; the page still works. */ }
+  return blank();
 })();
 let saveOk = true;
 function save() {
@@ -332,7 +367,7 @@ function manualHtml(focus = []) {
       ${ph.steps.map(n => `<div class="mstep${focus.includes(n) ? ' is-focus' : ''}" data-step="${n}"><span class="mnum" aria-hidden="true">${n}</span><p><span class="sr-only">Step ${n}: </span>${MANUAL[n - 1]}</p></div>`).join('')}
     </section>`).join('')}
     <aside class="trap"><p class="trap-label">The trap to watch for</p><p>${TRAP}</p></aside>
-    <a class="source" href="../chapter-book/manual.html" target="_blank" rel="noopener">Open the full manual</a></div>`;
+    <a class="source" href="manual.html" target="_blank" rel="noopener">Open the full manual</a></div>`;
 }
 const wide = () => matchMedia('(min-width: 1100px)').matches;
 let lastOpener = null;
@@ -425,6 +460,16 @@ document.addEventListener('keydown', event => {
   if (event.key === 'Escape' && !manual.hidden) closeManual();
 });
 addEventListener('resize', () => { if (!manual.hidden) scrim.hidden = wide(); });
+
+// Finish a first-open import from the chapter book: an underlined list the student did not type
+// themselves is rebuilt from the underlines, as the book did when it loaded. Then it is saved once.
+if (state.rebuildKeys) {
+  state.rebuildKeys.forEach(n => {
+    if (!state.keysOwn[n] && itemOf(Number(n))) state.fields[`${n}-keys`] = markedWords(Number(n)).join(', ');
+  });
+  delete state.rebuildKeys;
+  save();
+}
 
 // The Manual opens beside the drill on a wide screen, so it starts open there.
 if (wide() && localStorage.getItem(`${STORE}:manual`) !== 'closed') openManual();

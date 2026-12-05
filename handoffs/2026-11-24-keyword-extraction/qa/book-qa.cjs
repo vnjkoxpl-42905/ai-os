@@ -5,7 +5,7 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { chromium } = require('C:/Users/Joshu/dev/agent-browser/node_modules/playwright');
 
-const URL = 'http://127.0.0.1:8137/chapter-book/';
+const URL = 'http://127.0.0.1:8137/chapter-book-v3-2026-12-05/';
 const SHOTS = path.join(__dirname, 'shots');
 const PDF_STEMS = [
   "It is used to illustrate the general principle that the argument presupposes",

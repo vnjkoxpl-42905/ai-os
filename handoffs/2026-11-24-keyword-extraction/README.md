@@ -1,6 +1,8 @@
 # Keyword Extraction working packet
 
-[Open the finished Keyword Extraction drill](finished/index.html). The local drill includes one walkthrough, 14 practice items, and the seven-step Keyword reference. Students rewrite each choice on paper, then reveal the model rewrite and compare. The files below are the preserved source packet.
+[Open the Keyword Extraction workbook](drills-first/index.html). It lists Example 1 and the 14 practice drills with each one's status. A student underlines the keywords in an answer choice, writes a translation and what must be true, then checks it against Joshua's answer key on the same screen. The Keyword Manual opens beside the drill. Work saves in the browser, and work saved in the chapter book is carried over the first time the workbook opens.
+
+Earlier builds are kept for reference: the page-turning chapter book in [chapter-book-v3-2026-12-05](chapter-book-v3-2026-12-05/index.html) (replaced 2026-12-05, see `decisions/log.md`), its earlier versions in `chapter-book-v1-2026-11-26` and `chapter-book-v2-2026-11-26`, and the first drill in [finished](finished/index.html). The files below are the preserved source packet.
 
 ## Open the exercises and answers
 
